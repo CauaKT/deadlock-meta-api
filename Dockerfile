@@ -20,9 +20,10 @@ RUN npm ci --omit=dev --ignore-scripts
 
 COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
 COPY --from=builder /app/node_modules/@prisma ./node_modules/@prisma
+COPY --from=builder /app/node_modules/prisma ./node_modules/prisma
 COPY --from=builder /app/dist ./dist
 COPY prisma ./prisma
 COPY scripts ./scripts
 
 EXPOSE 3001
-CMD ["node", "dist/main"]
+CMD ["sh", "-c", "node ./node_modules/prisma/build/index.js migrate deploy && node dist/main"]
