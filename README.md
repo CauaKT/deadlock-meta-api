@@ -110,7 +110,8 @@ Veja `.env.example`:
 | `BREVO_API_KEY` | Não | Chave da API HTTP da Brevo (porta 443 — recomendada em hosts que bloqueiam porta 587) |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | Não | Fallback SMTP tradicional caso `BREVO_API_KEY` não esteja definida |
 | `SMTP_FROM` | Não | Remetente dos e-mails (padrão `LockPro <cauakt@gmail.com>`) |
-| `OPENAI_API_KEY` | Não | Chave da OpenAI para moderação de texto/imagem (`omni-moderation-latest`) e detecção NSFW de banners |
+| `OPENAI_API_KEY` | Não | Chave da OpenAI para moderação de texto/imagem (`omni-moderation-latest`) e detecção NSFW de banners, servindo também de fallback para tradução de patch notes |
+| `GEMINI_API_KEY` | Não | Chave da API do Google Gemini para tradução de patch notes (com OpenAI como fallback) |
 
 ---
 
@@ -118,7 +119,7 @@ Veja `.env.example`:
 
 1. Crie o banco PostgreSQL no **Neon** e obtenha as URLs `DATABASE_URL` (pooled) e `DIRECT_URL` (direct).
 2. No **Render**, crie um Web Service apontando para o repositório `CauaKT/deadlock-meta-api` usando o `Dockerfile` da raiz.
-3. Configure as variáveis de ambiente (incluindo `FRONTEND_URL=https://lockpro.vercel.app`, `JWT_SECRET`, `BREVO_API_KEY`, Google OAuth e `OPENAI_API_KEY`).
+3. Configure as variáveis de ambiente (incluindo `FRONTEND_URL=https://lockpro.vercel.app`, `JWT_SECRET`, `BREVO_API_KEY`, Google OAuth, `OPENAI_API_KEY` e `GEMINI_API_KEY`).
 4. Aplique as migrations contra o banco de produção com `npx prisma migrate deploy`.
 
 ---
