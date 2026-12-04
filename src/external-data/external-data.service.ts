@@ -84,7 +84,7 @@ const PATCH_TRANSLATION_SYSTEM_PROMPT =
   '4. Se uma linha começar com "Nome: ...", preserve a estrutura "Nome: ..." no início da frase.\n' +
   '5. Use terminologia consistente do Deadlock em PT-BR: Souls -> Almas; Boons -> Bênçãos; Net Worth -> Patrimônio; Soul Orb -> Orbe de Alma; Bullet Damage -> Dano de Arma; Spirit Damage/Power -> Dano Espiritual/Poder Espiritual; Bullet Resist -> Resistência a Balas; Spirit Resist -> Resistência Espiritual; Cooldown -> Tempo de Recarga; Parry -> Aparar; Heavy/Light Melee -> Corpo a Corpo Pesado/Leve; Unstable Rift -> Fenda Instável; Sinner\'s Sacrifice -> Sacrifício do Pecador; Trooper(s) -> Troopers.\n' +
   '6. Classifique cada linha de mudança de herói, habilidade ou item em "impacts" com exatamente um valor: "buff" (melhoria de poder, maior dano/vida/alcance/escala/duração benéfica, menor cooldown/custo), "nerf" (redução de poder, menor dano/vida/alcance/duração, maior cooldown/custo/dano próprio), "fix" (correção de bug, ex.: "Fixed...") ou "adj" (ajuste neutro/misto, rework de mecânica, melhoria apenas de tooltip/UI, troca entre tiers). Omita de "impacts" títulos, cabeçalhos de seção e textos narrativos.\n' +
-  '7. Responda APENAS com um objeto JSON no formato {"items": {"0": "...", ...}, "impacts": {"0": "buff|nerf|adj|fix", ...}} mantendo exatamente as mesmas chaves numéricas enviadas em "items".';
+  '7. Responda APENAS com um objeto JSON no formato {"items": {"0": "...", ...}, "impacts": {"0": "buff|nerf|adj|fix", ...}} mantendo exatamente as mesmas chaves numéricas enviadas em "items". NUNCA junte, mescle ou desloque textos de uma chave para outra: cada chave "N" deve conter exclusivamente a tradução da entrada "N".';
 
 @Injectable()
 export class ExternalDataService {
@@ -1608,8 +1608,22 @@ export class ExternalDataService {
     for (let idx = 0; idx < batch.length; idx += 1) {
       const original = batch[idx];
       const val = outItems[String(idx)];
-      translations[original] =
+      const translated =
         typeof val === 'string' && val.trim().length > 0 ? val.trim() : original;
+
+      // Detecta mesclagem/deslocamento da LLM (ex.: título curto absorvendo o parágrafo seguinte)
+      if (
+        !original.includes('\n') &&
+        original.length <= 120 &&
+        (/\n\s*\n/.test(translated) ||
+          translated.length > Math.max(260, original.length * 4))
+      ) {
+        throw new Error(
+          `${providerName} mesclou entradas adjacentes na chave "${idx}".`,
+        );
+      }
+
+      translations[original] = translated;
 
       const impVal = rawImpacts[String(idx)];
       if (typeof impVal === 'string') {
@@ -1785,7 +1799,16 @@ export class ExternalDataService {
     });
 
     if (cached && cached.expiresAt > now) {
-      return cached.payload as unknown as PatchNoteTranslationResponse;
+      const payload = cached.payload as unknown as PatchNoteTranslationResponse;
+      const titleCorrupted =
+        typeof payload?.titlePt === 'string' &&
+        (payload.titlePt.includes('\n') || payload.titlePt.length > 220);
+      if (!titleCorrupted) {
+        return payload;
+      }
+      this.logger.warn(
+        `Cache corrompido detectado para patch ${gid} (titlePt anômalo). Re-traduzindo...`,
+      );
     }
 
     let job = this.inflightTranslations.get(gid);
